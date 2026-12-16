@@ -1,14 +1,21 @@
 <script lang="ts">
-  let lastEvent: null | PointerEvent = $state(null);
-  let lastData: null | DataPoint = $state(null);
+  import { onMount } from "svelte";
 
+  let listenerType: string = $state("???");
+  let lastData: null | DataPoint = $state(null);
   let dataHistory: DataPoint[] = $state([]);
+
+  let drawQueue: DataPoint[] = [];
+  let animationScheduled: boolean = false;
+
+  let canvas: HTMLCanvasElement;
 
   interface DataPoint {
     pointerType: string;
     offsetX: number;
     offsetY: number;
     pressure: number;
+    timeStamp: number;
   }
 
   function eventToDataPoint(event: PointerEvent): DataPoint {
@@ -17,19 +24,46 @@
       offsetX: event.offsetX,
       offsetY: event.offsetY,
       pressure: event.pressure,
+      timeStamp: performance.now(),
     };
     return point;
   }
 
-  function trackPointerEvent(event: PointerEvent) {
-    lastEvent = event;
-    lastData = eventToDataPoint(event);
-    dataHistory.push(lastData);
-    drawDataPoint(lastData);
+  function trackPointerEvent(ev: Event) {
+    const event = ev as PointerEvent;
+
+    if (!(event.target instanceof Node) || !canvas.contains(event.target)) {
+      return;
+    }
+
+    let allEvents = [event];
+
+    // getCoalescedEvents errors on Safari if not over https
+    try {
+      allEvents = event.getCoalescedEvents();
+    } catch {}
+
+    console.debug(allEvents.length);
+    allEvents.forEach((event, _idx) => {
+      lastData = eventToDataPoint(event);
+      dataHistory.push(lastData);
+      drawQueue.push(lastData);
+    });
+
+    if (!animationScheduled) {
+      animationScheduled = true;
+
+      window.requestAnimationFrame(() => {
+        drawQueue.forEach((point, _idx) => {
+          drawDataPoint(point);
+        });
+        drawQueue = [];
+        animationScheduled = false;
+      });
+    }
   }
 
   function drawDataPoint(dataPoint: DataPoint) {
-    let canvas = document.getElementById("pointer-pad") as HTMLCanvasElement;
     let ctx = canvas.getContext("2d");
 
     if (ctx === null) {
@@ -37,7 +71,7 @@
       return;
     }
 
-    const dotSize = 1;
+    const dotSize = 2;
     ctx.fillStyle = "blue";
     ctx.fillRect(
       dataPoint.offsetX - dotSize,
@@ -47,10 +81,36 @@
     );
   }
 
-  let canvasResizeObserver: ResizeObserver;
+  function setCanvasSize() {
+    const rect = canvas.getBoundingClientRect();
+
+    canvas.width = rect.width;
+    canvas.height = rect.height;
+  }
+
+  function calculateIntervalMs(): String {
+    if (dataHistory.length < 100) {
+      return "?";
+    }
+
+    const totalPoints = dataHistory.length;
+    const firstPointInWindow = dataHistory[totalPoints - 100];
+    const lastPointInWindow = dataHistory[totalPoints - 1];
+
+    const timeDelta =
+      lastPointInWindow.timeStamp - firstPointInWindow.timeStamp;
+
+    return (timeDelta / 100).toFixed(2);
+  }
+
+  function clearCanvas() {
+    setCanvasSize();
+  }
 
   $effect(() => {
     const canvas = document.getElementById("pointer-pad") as HTMLCanvasElement;
+
+    let canvasResizeObserver: ResizeObserver;
 
     canvasResizeObserver = new ResizeObserver(() => {
       setCanvasSize();
@@ -61,14 +121,21 @@
     return () => canvasResizeObserver.disconnect();
   });
 
-  function setCanvasSize() {
-    const canvas = document.getElementById("pointer-pad") as HTMLCanvasElement;
+  onMount(() => {
+    canvas = document.getElementById("pointer-pad") as HTMLCanvasElement;
 
-    const rect = canvas.getBoundingClientRect();
+    const supportsPointerRawUpdate = "onpointerrawupdate" in window;
+    if (!supportsPointerRawUpdate) {
+      console.warn("onpointerrawupdate is not supported!");
+    }
+    listenerType = supportsPointerRawUpdate
+      ? "onpointerrawupdate"
+      : "pointermove";
 
-    canvas.width = rect.width;
-    canvas.height = rect.height;
-  }
+    window.addEventListener(listenerType, trackPointerEvent);
+
+    return () => window.removeEventListener(listenerType, trackPointerEvent);
+  });
 </script>
 
 <div class="wrapper">
@@ -87,7 +154,12 @@
       <ul>x: {lastData.offsetX}</ul>
       <ul>y: {lastData.offsetY}</ul>
       <ul>pressure: {lastData.pressure}</ul>
+      {#if dataHistory.length >= 100}
+        <ul>interval: {calculateIntervalMs()}ms</ul>
+      {/if}
     {/if}
+    <ul>listener: {listenerType}</ul>
+    <button onclick={clearCanvas}>Clear</button>
   </div>
 </div>
 
