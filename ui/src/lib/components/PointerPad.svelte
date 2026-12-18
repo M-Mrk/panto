@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { WebSocketConnection } from "#lib/utils/websocket.svelte.ts";
 
   let listenerType: string = $state("???");
   let lastData: null | DataPoint = $state(null);
@@ -7,22 +8,27 @@
 
   let drawQueue: DataPoint[] = [];
   let animationScheduled: boolean = false;
+  let socketConnection: WebSocketConnection = new WebSocketConnection();
 
   let canvas: HTMLCanvasElement;
 
   interface DataPoint {
     pointerType: string;
-    offsetX: number;
-    offsetY: number;
+    normalizedX: number;
+    normalizedY: number;
     pressure: number;
     timeStamp: number;
   }
 
   function eventToDataPoint(event: PointerEvent): DataPoint {
+    let canvasSize = canvas.getBoundingClientRect();
+    let normalizedX = event.offsetX / canvasSize.width;
+    let normalizedY = event.offsetY / canvasSize.height;
+
     const point: DataPoint = {
       pointerType: event.pointerType,
-      offsetX: event.offsetX,
-      offsetY: event.offsetY,
+      normalizedX: normalizedX,
+      normalizedY: normalizedY,
       pressure: event.pressure,
       timeStamp: performance.now(),
     };
@@ -46,6 +52,7 @@
     console.debug(allEvents.length);
     allEvents.forEach((event, _idx) => {
       lastData = eventToDataPoint(event);
+      transmitDataPoint(lastData);
       dataHistory.push(lastData);
       drawQueue.push(lastData);
     });
@@ -74,8 +81,8 @@
     const dotSize = 2;
     ctx.fillStyle = "blue";
     ctx.fillRect(
-      dataPoint.offsetX - dotSize,
-      dataPoint.offsetY - dotSize,
+      dataPoint.normalizedX - dotSize,
+      dataPoint.normalizedY - dotSize,
       dotSize,
       dotSize,
     );
@@ -105,6 +112,17 @@
 
   function clearCanvas() {
     setCanvasSize();
+  }
+
+  function transmitDataPoint(point: DataPoint) {
+    let msg = JSON.stringify(point);
+    if (!socketConnection.connected) {
+      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+      const url = `${protocol}//${window.location.host}/api/stylus`;
+      socketConnection.connect(url);
+    }
+
+    socketConnection.send(msg);
   }
 
   $effect(() => {
@@ -151,8 +169,8 @@
       None
     {:else}
       <ul>type: {lastData.pointerType}</ul>
-      <ul>x: {lastData.offsetX}</ul>
-      <ul>y: {lastData.offsetY}</ul>
+      <ul>x: {lastData.normalizedX}</ul>
+      <ul>y: {lastData.normalizedY}</ul>
       <ul>pressure: {lastData.pressure}</ul>
       {#if dataHistory.length >= 100}
         <ul>interval: {calculateIntervalMs()}ms</ul>
