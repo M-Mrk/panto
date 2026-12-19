@@ -1,14 +1,14 @@
 use anyhow::{Result, bail};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
 #[derive(Deserialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct StylusDataPoint {
-    pointer_type: String,
-    normalized_x: f64,
-    normalized_y: f64,
-    pressure: f64,
-    time_stamp: f64,
+    pub pointer_type: String,
+    pub normalized_x: f64,
+    pub normalized_y: f64,
+    pub pressure: f64,
+    pub time_stamp: f64,
 }
 
 impl StylusDataPoint {

@@ -77,9 +77,9 @@ async fn inner_stylus_ws_handler(
     msg: Message,
     bridge_tx: mpsc::Sender<BridgeMessage>,
 ) -> Result<()> {
-    println!("Received message!");
     let text = msg.to_text()?;
     let point: StylusDataPoint = serde_json::from_str(text)?;
+    println!("Received message! time: {}", point.time_stamp);
     bridge_tx.send(BridgeMessage::Data(point)).await?;
     Ok(())
 }

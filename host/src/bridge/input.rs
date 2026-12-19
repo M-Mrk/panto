@@ -12,6 +12,7 @@ pub enum BridgeMessage {
 
 pub fn bridge_task(mut rx: Receiver<BridgeMessage>) -> Result<()> {
     let mut device = platform::Device::new();
+    device.init()?;
     while let Some(msg) = rx.blocking_recv() {
         match msg {
             BridgeMessage::Shutdown => break,
@@ -19,10 +20,10 @@ pub fn bridge_task(mut rx: Receiver<BridgeMessage>) -> Result<()> {
         };
     }
     println!("Stopping bridge task");
+    device.stop()?;
     Ok(())
 }
 
-fn handle_data_point(data_point: StylusDataPoint) -> Result<()> {
-    dbg!(data_point);
+fn handle_data_point(_data_point: StylusDataPoint) -> Result<()> {
     Ok(())
 }
