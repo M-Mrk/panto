@@ -8,17 +8,25 @@ use axum::{
     response::IntoResponse,
     routing::get,
 };
-use tokio::sync::mpsc;
+use tokio::{signal, sync::mpsc};
 use tower_http::services::{ServeDir, ServeFile};
+use tracing::{debug, error, info};
+
+mod logging;
 
 mod data;
 use data::StylusDataPoint;
 
-use crate::bridge::input::{BridgeMessage, bridge_task};
+use crate::{
+    bridge::input::{BridgeMessage, bridge_task},
+    logging::init_logging,
+};
 
 mod bridge;
 
 async fn inner_main() -> Result<()> {
+    let log_guard = init_logging();
+
     let (bridge_tx, bridge_rx) = mpsc::channel::<BridgeMessage>(32);
     let mut bridge_handle =
         tokio::task::spawn_blocking(move || -> Result<()> { bridge_task(bridge_rx) });
@@ -33,7 +41,7 @@ async fn inner_main() -> Result<()> {
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
 
-    println!("Listening on http://localhost:3000");
+    info!("Listening on http://localhost:3000");
     let server_handle = axum::serve(listener, app);
 
     tokio::select! {
@@ -45,14 +53,20 @@ async fn inner_main() -> Result<()> {
             bridge_handle.abort();
             res?;
         }
+        _ = signal::ctrl_c() => {
+            bridge_tx.send(BridgeMessage::Shutdown).await?;
+            bridge_handle.abort();
+        }
     };
+
+    drop(log_guard);
     Ok(())
 }
 
 #[tokio::main]
 async fn main() {
     if let Err(err) = inner_main().await {
-        eprintln!("Main exited with an error:\n{}", err)
+        error!("Main exited with an error:\n{}", err)
     }
 }
 
@@ -64,13 +78,13 @@ async fn stylus_ws_upgrader(
 }
 
 async fn stylus_ws_handler(mut socket: WebSocket, bridge_tx: mpsc::Sender<BridgeMessage>) {
-    println!("Created web socket!");
+    info!("Created web socket!");
     while let Some(Ok(msg)) = socket.recv().await {
         if let Err(e) = inner_stylus_ws_handler(msg, bridge_tx.clone()).await {
-            eprintln!("Web Socket message errored: {}", e);
+            error!("Web Socket message errored: {}", e);
         }
     }
-    println!("Socket closed!");
+    info!("Socket closed!");
 }
 
 async fn inner_stylus_ws_handler(
@@ -79,7 +93,7 @@ async fn inner_stylus_ws_handler(
 ) -> Result<()> {
     let text = msg.to_text()?;
     let point: StylusDataPoint = serde_json::from_str(text)?;
-    println!("Received message! time: {}", point.time_stamp);
+    debug!("Received message! time: {}", point.time_stamp);
     bridge_tx.send(BridgeMessage::Data(point)).await?;
     Ok(())
 }
