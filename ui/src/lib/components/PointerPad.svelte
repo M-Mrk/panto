@@ -1,31 +1,23 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { WebSocketConnection } from "#lib/utils/websocket.svelte.ts";
+  import type { StylusDataPoint } from "#lib/utils/data.ts";
+  import { hostConnection } from "#lib/utils/hostConnection.svelte.ts";
 
   let listenerType: string = $state("???");
-  let lastData: null | DataPoint = $state(null);
-  let dataHistory: DataPoint[] = $state([]);
+  let lastStylusData: null | StylusDataPoint = $state(null);
+  let dataHistory: StylusDataPoint[] = $state([]);
 
-  let drawQueue: DataPoint[] = [];
+  let drawQueue: StylusDataPoint[] = [];
   let animationScheduled: boolean = false;
-  let socketConnection: WebSocketConnection = new WebSocketConnection();
 
   let canvas: HTMLCanvasElement;
 
-  interface DataPoint {
-    pointerType: string;
-    normalizedX: number;
-    normalizedY: number;
-    pressure: number;
-    timeStamp: number;
-  }
-
-  function eventToDataPoint(event: PointerEvent): DataPoint {
+  function eventToStylusDataPoint(event: PointerEvent): StylusDataPoint {
     let canvasSize = canvas.getBoundingClientRect();
     let normalizedX = event.offsetX / canvasSize.width;
     let normalizedY = event.offsetY / canvasSize.height;
 
-    const point: DataPoint = {
+    const point: StylusDataPoint = {
       pointerType: event.pointerType,
       normalizedX: normalizedX,
       normalizedY: normalizedY,
@@ -51,10 +43,10 @@
 
     console.debug(allEvents.length);
     allEvents.forEach((event, _idx) => {
-      lastData = eventToDataPoint(event);
-      transmitDataPoint(lastData);
-      dataHistory.push(lastData);
-      drawQueue.push(lastData);
+      lastStylusData = eventToStylusDataPoint(event);
+      hostConnection.sendStylusData(lastStylusData);
+      dataHistory.push(lastStylusData);
+      drawQueue.push(lastStylusData);
     });
 
     if (!animationScheduled) {
@@ -62,7 +54,7 @@
 
       window.requestAnimationFrame(() => {
         drawQueue.forEach((point, _idx) => {
-          drawDataPoint(point);
+          drawStylusDataPoint(point);
         });
         drawQueue = [];
         animationScheduled = false;
@@ -70,7 +62,7 @@
     }
   }
 
-  function drawDataPoint(dataPoint: DataPoint) {
+  function drawStylusDataPoint(dataPoint: StylusDataPoint) {
     let ctx = canvas.getContext("2d");
 
     if (ctx === null) {
@@ -114,17 +106,6 @@
     setCanvasSize();
   }
 
-  function transmitDataPoint(point: DataPoint) {
-    let msg = JSON.stringify(point);
-    if (!socketConnection.connected) {
-      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const url = `${protocol}//${window.location.host}/api/stylus`;
-      socketConnection.connect(url);
-    }
-
-    socketConnection.send(msg);
-  }
-
   $effect(() => {
     const canvas = document.getElementById("pointer-pad") as HTMLCanvasElement;
 
@@ -165,13 +146,13 @@
     role=""
   ></canvas>
   <div class="diagnostics">
-    {#if lastData === null}
+    {#if lastStylusData === null}
       None
     {:else}
-      <ul>type: {lastData.pointerType}</ul>
-      <ul>x: {lastData.normalizedX}</ul>
-      <ul>y: {lastData.normalizedY}</ul>
-      <ul>pressure: {lastData.pressure}</ul>
+      <ul>type: {lastStylusData.pointerType}</ul>
+      <ul>x: {lastStylusData.normalizedX}</ul>
+      <ul>y: {lastStylusData.normalizedY}</ul>
+      <ul>pressure: {lastStylusData.pressure}</ul>
       {#if dataHistory.length >= 100}
         <ul>interval: {calculateIntervalMs()}ms</ul>
       {/if}
