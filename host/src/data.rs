@@ -45,7 +45,7 @@ impl StylusDataPoint {
     }
 }
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct InputAreaData {
     pub pixel_width: f64,

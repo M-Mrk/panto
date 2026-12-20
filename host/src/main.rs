@@ -97,11 +97,12 @@ async fn inner_stylus_ws_handler(
     match parsed_msg {
         UiMessage::StylusPoint(point) => {
             point.validate()?;
-            debug!("Received message! time: {}", point.time_stamp);
+            debug!("Received stylus data point: {:?}", point);
             bridge_tx.send(BridgeMessage::Data(point)).await?;
         }
         UiMessage::InputArea(area) => {
-            info!("Received area information: {:?}", area);
+            debug!("Received area information: {:?}", area);
+            bridge_tx.send(BridgeMessage::Area(area)).await?;
         }
     }
     Ok(())
