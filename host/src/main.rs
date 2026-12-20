@@ -19,6 +19,7 @@ use data::StylusDataPoint;
 
 use crate::{
     bridge::input::{BridgeMessage, bridge_task},
+    data::UiMessage,
     logging::init_logging,
 };
 
@@ -92,8 +93,13 @@ async fn inner_stylus_ws_handler(
     bridge_tx: mpsc::Sender<BridgeMessage>,
 ) -> Result<()> {
     let text = msg.to_text()?;
-    let point: StylusDataPoint = serde_json::from_str(text)?;
-    debug!("Received message! time: {}", point.time_stamp);
-    bridge_tx.send(BridgeMessage::Data(point)).await?;
+    let parsed_msg: UiMessage = serde_json::from_str(text)?;
+    match parsed_msg {
+        UiMessage::StylusPoint(point) => {
+            point.validate()?;
+            debug!("Received message! time: {}", point.time_stamp);
+            bridge_tx.send(BridgeMessage::Data(point)).await?;
+        }
+    }
     Ok(())
 }

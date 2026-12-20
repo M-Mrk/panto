@@ -2,6 +2,13 @@ use anyhow::{Result, bail};
 use serde::Deserialize;
 
 #[derive(Deserialize, Debug)]
+#[serde(tag = "kind", content = "data")]
+pub enum UiMessage {
+    #[serde(rename = "stylus_point")]
+    StylusPoint(StylusDataPoint),
+}
+
+#[derive(Deserialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct StylusDataPoint {
     pub pointer_type: String,

@@ -1,6 +1,12 @@
 import type { StylusDataPoint } from "./data";
 import { WebSocketConnection } from "./websocket.svelte";
 
+type HostMessage =
+  | {
+    kind: "stylus_point";
+    data: StylusDataPoint
+  }
+
 class HostConnection {
   private socketConnection = new WebSocketConnection();
 
@@ -14,9 +20,18 @@ class HostConnection {
     this.socketConnection.connect(url);
   }
 
-  sendStylusData(data: StylusDataPoint) {
+  private sendMessage(msg: HostMessage) {
     this.connectSocket();
-    this.socketConnection.send(JSON.stringify(data))
+    this.socketConnection.send(JSON.stringify(msg));
+  }
+
+  sendStylusData(data: StylusDataPoint) {
+    const msg: HostMessage = {
+      kind: "stylus_point",
+      data: data,
+    };
+
+    this.sendMessage(msg);
   }
 
 }
