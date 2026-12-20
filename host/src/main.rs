@@ -100,6 +100,9 @@ async fn inner_stylus_ws_handler(
             debug!("Received message! time: {}", point.time_stamp);
             bridge_tx.send(BridgeMessage::Data(point)).await?;
         }
+        UiMessage::InputArea(area) => {
+            info!("Received area information: {:?}", area);
+        }
     }
     Ok(())
 }

@@ -1,11 +1,5 @@
-import type { StylusDataPoint } from "./data";
+import type { HostMessage, InputArea, StylusDataPoint } from "./data";
 import { WebSocketConnection } from "./websocket.svelte";
-
-type HostMessage =
-  | {
-    kind: "stylus_point";
-    data: StylusDataPoint
-  }
 
 class HostConnection {
   private socketConnection = new WebSocketConnection();
@@ -20,9 +14,19 @@ class HostConnection {
     this.socketConnection.connect(url);
   }
 
+  private messageQueue: HostMessage[] = [];
   private sendMessage(msg: HostMessage) {
+    this.messageQueue.push(msg);
+
     this.connectSocket();
-    this.socketConnection.send(JSON.stringify(msg));
+    if (!this.socketConnection.connected) {
+      return;
+    }
+
+    this.messageQueue.forEach(m => {
+      this.socketConnection.send(JSON.stringify(m));
+    });
+    this.messageQueue = [];
   }
 
   sendStylusData(data: StylusDataPoint) {
@@ -30,6 +34,16 @@ class HostConnection {
       kind: "stylus_point",
       data: data,
     };
+
+    this.sendMessage(msg);
+  }
+
+  sendInputArea(data: InputArea) {
+    console.debug("Sending input_area");
+    const msg: HostMessage = {
+      kind: "input_area",
+      data: data,
+    }
 
     this.sendMessage(msg);
   }

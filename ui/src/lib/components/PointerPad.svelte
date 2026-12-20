@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import type { StylusDataPoint } from "#lib/utils/data.ts";
+  import type { InputArea, StylusDataPoint } from "#lib/utils/data.ts";
   import { hostConnection } from "#lib/utils/hostConnection.svelte.ts";
 
   let listenerType: string = $state("???");
@@ -43,10 +43,21 @@
 
     console.debug(allEvents.length);
     allEvents.forEach((event, _idx) => {
-      lastStylusData = eventToStylusDataPoint(event);
-      hostConnection.sendStylusData(lastStylusData);
-      dataHistory.push(lastStylusData);
-      drawQueue.push(lastStylusData);
+      const stylusData = eventToStylusDataPoint(event);
+      if (
+        stylusData.normalizedX > 1 ||
+        stylusData.normalizedY > 1 ||
+        stylusData.normalizedX < 0 ||
+        stylusData.normalizedY < 0
+        // TODO: figure out what causes this, probably incorrect pad size
+      ) {
+        return; // Skip incorrect data points
+      }
+
+      hostConnection.sendStylusData(stylusData);
+      dataHistory.push(stylusData);
+      drawQueue.push(stylusData);
+      lastStylusData = stylusData;
     });
 
     if (!animationScheduled) {
@@ -69,12 +80,13 @@
       console.error("Failed to get ctx to canvas!");
       return;
     }
+    const canvasSize = getCanvasSize();
 
     const dotSize = 2;
     ctx.fillStyle = "blue";
     ctx.fillRect(
-      dataPoint.normalizedX - dotSize,
-      dataPoint.normalizedY - dotSize,
+      dataPoint.normalizedX * canvasSize.pixelWidth - dotSize,
+      dataPoint.normalizedY * canvasSize.pixelHeight - dotSize,
       dotSize,
       dotSize,
     );
@@ -106,6 +118,14 @@
     setCanvasSize();
   }
 
+  function getCanvasSize(): InputArea {
+    const size = canvas.getBoundingClientRect();
+    return {
+      pixelWidth: size.width,
+      pixelHeight: size.height,
+    };
+  }
+
   $effect(() => {
     const canvas = document.getElementById("pointer-pad") as HTMLCanvasElement;
 
@@ -113,6 +133,7 @@
 
     canvasResizeObserver = new ResizeObserver(() => {
       setCanvasSize();
+      hostConnection.sendInputArea(getCanvasSize());
     });
 
     canvasResizeObserver.observe(canvas);
@@ -132,6 +153,10 @@
       : "pointermove";
 
     window.addEventListener(listenerType, trackPointerEvent);
+
+    setTimeout(() => {
+      hostConnection.sendInputArea(getCanvasSize());
+    }, 25);
 
     return () => window.removeEventListener(listenerType, trackPointerEvent);
   });

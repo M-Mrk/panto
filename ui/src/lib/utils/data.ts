@@ -5,3 +5,18 @@ export interface StylusDataPoint {
   pressure: number;
   timeStamp: number;
 }
+
+export interface InputArea {
+  pixelWidth: number,
+  pixelHeight: number,
+}
+
+export type HostMessage =
+  | {
+    kind: "stylus_point";
+    data: StylusDataPoint
+  }
+  | {
+    kind: "input_area";
+    data: InputArea
+  }

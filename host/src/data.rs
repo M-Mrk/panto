@@ -6,6 +6,9 @@ use serde::Deserialize;
 pub enum UiMessage {
     #[serde(rename = "stylus_point")]
     StylusPoint(StylusDataPoint),
+
+    #[serde(rename = "input_area")]
+    InputArea(InputAreaData),
 }
 
 #[derive(Deserialize, Debug)]
@@ -40,4 +43,11 @@ impl StylusDataPoint {
 
         Ok(())
     }
+}
+
+#[derive(Deserialize, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct InputAreaData {
+    pub pixel_width: f64,
+    pub pixel_height: f64,
 }
