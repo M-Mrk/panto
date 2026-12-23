@@ -126,7 +126,7 @@ fn build_virtual_tablet(input_area: InputAreaData) -> Result<VirtualDevice> {
     // TODO: implement actual values for axis setups above
 
     let virt_dev = VirtualDevice::builder()?
-        .name("Styltran virtual graphic tablet")
+        .name("panto virtual graphic tablet")
         .with_keys(&keys)?
         .with_properties(&props)?
         .with_absolute_axis(&pressure_axis)?
