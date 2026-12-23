@@ -42,7 +42,7 @@ async fn inner_main() -> Result<()> {
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
 
-    info!("Listening on http://localhost:3000");
+    info!("Listening on http://0.0.0.0:3000");
     let server_handle = axum::serve(listener, app);
 
     tokio::select! {

@@ -3,8 +3,13 @@
   import type { InputArea, StylusDataPoint } from "#lib/utils/data.ts";
   import { hostConnection } from "#lib/utils/hostConnection.svelte.ts";
 
-  let listenerType: string = $state("???");
-  let lastStylusData: null | StylusDataPoint = $state(null);
+  interface Props {
+    onNewPoint?: (point: StylusDataPoint) => void;
+    onListenerType?: (listenerType: string) => void;
+  }
+
+  let { onNewPoint, onListenerType }: Props = $props();
+
   let dataHistory: StylusDataPoint[] = $state([]);
 
   let drawQueue: StylusDataPoint[] = [];
@@ -41,7 +46,6 @@
       allEvents = event.getCoalescedEvents();
     } catch {}
 
-    console.debug(allEvents.length);
     allEvents.forEach((event, _idx) => {
       const stylusData = eventToStylusDataPoint(event);
       if (
@@ -57,7 +61,7 @@
       hostConnection.sendStylusData(stylusData);
       dataHistory.push(stylusData);
       drawQueue.push(stylusData);
-      lastStylusData = stylusData;
+      onNewPoint?.(stylusData);
     });
 
     if (!animationScheduled) {
@@ -99,21 +103,6 @@
     canvas.height = rect.height;
   }
 
-  function calculateIntervalMs(): String {
-    if (dataHistory.length < 100) {
-      return "?";
-    }
-
-    const totalPoints = dataHistory.length;
-    const firstPointInWindow = dataHistory[totalPoints - 100];
-    const lastPointInWindow = dataHistory[totalPoints - 1];
-
-    const timeDelta =
-      lastPointInWindow.timeStamp - firstPointInWindow.timeStamp;
-
-    return (timeDelta / 100).toFixed(2);
-  }
-
   function clearCanvas() {
     setCanvasSize();
   }
@@ -148,9 +137,10 @@
     if (!supportsPointerRawUpdate) {
       console.warn("onpointerrawupdate is not supported!");
     }
-    listenerType = supportsPointerRawUpdate
+    const listenerType = supportsPointerRawUpdate
       ? "onpointerrawupdate"
       : "pointermove";
+    onListenerType?.(listenerType);
 
     window.addEventListener(listenerType, trackPointerEvent);
 
@@ -162,40 +152,15 @@
   });
 </script>
 
-<div class="wrapper">
-  <canvas
-    id="pointer-pad"
-    class="pointer-pad"
-    onpointerenter={trackPointerEvent}
-    onpointermove={trackPointerEvent}
-    role=""
-  ></canvas>
-  <div class="diagnostics">
-    {#if lastStylusData === null}
-      None
-    {:else}
-      <ul>type: {lastStylusData.pointerType}</ul>
-      <ul>x: {lastStylusData.normalizedX}</ul>
-      <ul>y: {lastStylusData.normalizedY}</ul>
-      <ul>pressure: {lastStylusData.pressure}</ul>
-      {#if dataHistory.length >= 100}
-        <ul>interval: {calculateIntervalMs()}ms</ul>
-      {/if}
-    {/if}
-    <ul>listener: {listenerType}</ul>
-    <button onclick={clearCanvas}>Clear</button>
-  </div>
-</div>
+<canvas
+  id="pointer-pad"
+  class="pointer-pad"
+  onpointerenter={trackPointerEvent}
+  onpointermove={trackPointerEvent}
+  role=""
+></canvas>
 
 <style>
-  .wrapper {
-    display: grid;
-    grid-template-columns: 0.75fr 0.25fr;
-    grid-auto-rows: 1fr;
-    width: 100dvw;
-    height: 100dvh;
-  }
-
   .pointer-pad {
     display: block;
     width: 100%;
@@ -204,10 +169,5 @@
     min-height: 0;
     background-color: #525252;
     touch-action: none;
-  }
-
-  .diagnostics {
-    color: white;
-    background-color: #292929;
   }
 </style>
