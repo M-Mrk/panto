@@ -7,14 +7,13 @@ use tracing::{error, warn};
 
 use crate::{bridge::InputDevice, data::InputAreaData};
 
-const SCALE: i32 = 1000;
+const SCALE: f64 = 1000.0;
 pub struct Device {
     pub input_area: Option<InputAreaData>,
     virt_dev: Option<VirtualDevice>,
     initalised: bool,
 }
 
-// TODO: actually error handle here!
 impl InputDevice for Device {
     fn new() -> Self {
         Self {
@@ -59,17 +58,17 @@ impl InputDevice for Device {
                     InputEvent::new(
                         EventType::ABSOLUTE.0,
                         AbsoluteAxisCode::ABS_X.0,
-                        (area.pixel_width * data.normalized_x).round_ties_even() as i32,
+                        (area.pixel_width * data.normalized_x * SCALE).round_ties_even() as i32,
                     ),
                     InputEvent::new(
                         EventType::ABSOLUTE.0,
                         AbsoluteAxisCode::ABS_Y.0,
-                        (area.pixel_height * data.normalized_y).round_ties_even() as i32,
+                        (area.pixel_height * data.normalized_y * SCALE).round_ties_even() as i32,
                     ),
                     InputEvent::new(
                         EventType::ABSOLUTE.0,
                         AbsoluteAxisCode::ABS_PRESSURE.0,
-                        (data.pressure * SCALE as f64).round_ties_even() as i32,
+                        (data.pressure * SCALE).round_ties_even() as i32,
                     ),
                 ];
                 v.emit(&events)?;
@@ -80,7 +79,11 @@ impl InputDevice for Device {
     }
 
     fn stop(&mut self) -> anyhow::Result<()> {
-        todo!()
+        if self.virt_dev.is_none() {
+            return Ok(());
+        }
+        self.virt_dev = None;
+        Ok(())
     }
 }
 
@@ -94,34 +97,23 @@ fn build_virtual_tablet(input_area: InputAreaData) -> Result<VirtualDevice> {
     let mut props = AttributeSet::<PropType>::new();
     props.insert(PropType::DIRECT);
 
+    let scaled_max_x: i32 = (input_area.pixel_width * SCALE).round_ties_even() as i32;
+    let scaled_max_y: i32 = (input_area.pixel_height * SCALE).round_ties_even() as i32;
+
     // flat -> deadzone
     // fuzz -> any value smaller than is ignored
     // resolution -> untis/mm (for x and y)
     let pressure_axis = UinputAbsSetup::new(
         AbsoluteAxisCode::ABS_PRESSURE,
-        AbsInfo::new(0, 0, SCALE, 0, 0, 1),
+        AbsInfo::new(0, 0, SCALE as i32, 0, 0, 1),
     );
     let x_axis = UinputAbsSetup::new(
         AbsoluteAxisCode::ABS_X,
-        AbsInfo::new(
-            0,
-            0,
-            input_area.pixel_width.round_ties_even() as i32,
-            0,
-            0,
-            100,
-        ),
+        AbsInfo::new(0, 0, scaled_max_x, 0, 0, 100),
     );
     let y_axis = UinputAbsSetup::new(
         AbsoluteAxisCode::ABS_Y,
-        AbsInfo::new(
-            0,
-            0,
-            input_area.pixel_height.round_ties_even() as i32,
-            0,
-            0,
-            100,
-        ),
+        AbsInfo::new(0, 0, scaled_max_y, 0, 0, 100),
     );
     // TODO: implement actual values for axis setups above
 
@@ -135,4 +127,10 @@ fn build_virtual_tablet(input_area: InputAreaData) -> Result<VirtualDevice> {
         .build()?;
 
     Ok(virt_dev)
+}
+
+impl Drop for Device {
+    fn drop(&mut self) {
+        self.stop();
+    }
 }
