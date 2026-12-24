@@ -40,6 +40,8 @@
     <ul>x: {lastDataPoint.normalizedX}</ul>
     <ul>y: {lastDataPoint.normalizedY}</ul>
     <ul>pressure: {lastDataPoint.pressure}</ul>
+    <ul>tiltX: {lastDataPoint.tiltX}</ul>
+    <ul>tiltY: {lastDataPoint.tiltY}</ul>
     {#if points.length >= 100}
       <ul>interval: {calculateIntervalMs()}ms</ul>
     {/if}

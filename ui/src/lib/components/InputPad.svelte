@@ -27,9 +27,29 @@
       normalizedX: normalizedX,
       normalizedY: normalizedY,
       pressure: event.pressure,
+      tiltX: event.tiltX,
+      tiltY: event.tiltY,
       timeStamp: performance.now(),
     };
     return point;
+  }
+
+  function handlePointerEvent(event: PointerEvent) {
+    const stylusData = eventToStylusDataPoint(event);
+    // getCoalescedEvents can gather events from outside the input area, so filter those
+    if (
+      stylusData.normalizedX > 1 ||
+      stylusData.normalizedY > 1 ||
+      stylusData.normalizedX < 0 ||
+      stylusData.normalizedY < 0
+    ) {
+      return;
+    }
+
+    hostConnection.sendStylusData(stylusData);
+    dataHistory.push(stylusData);
+    drawQueue.push(stylusData);
+    onNewPoint?.(stylusData);
   }
 
   function trackPointerEvent(ev: Event) {
@@ -47,24 +67,8 @@
     } catch {}
 
     allEvents.forEach((event, _idx) => {
-      const stylusData = eventToStylusDataPoint(event);
-
-      // getCoalescedEvents can gather events from outside the input area, so filter those
-      if (
-        stylusData.normalizedX > 1 ||
-        stylusData.normalizedY > 1 ||
-        stylusData.normalizedX < 0 ||
-        stylusData.normalizedY < 0
-      ) {
-        return;
-      }
-
-      hostConnection.sendStylusData(stylusData);
-      dataHistory.push(stylusData);
-      drawQueue.push(stylusData);
-      onNewPoint?.(stylusData);
+      handlePointerEvent(event);
     });
-
     if (!animationScheduled) {
       animationScheduled = true;
 

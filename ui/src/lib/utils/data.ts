@@ -3,6 +3,8 @@ export interface StylusDataPoint {
   normalizedX: number;
   normalizedY: number;
   pressure: number;
+  tiltX: number;
+  tiltY: number;
   timeStamp: number;
 }
 

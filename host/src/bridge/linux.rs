@@ -70,6 +70,16 @@ impl InputDevice for Device {
                         AbsoluteAxisCode::ABS_PRESSURE.0,
                         (data.pressure * SCALE).round_ties_even() as i32,
                     ),
+                    InputEvent::new(
+                        EventType::ABSOLUTE.0,
+                        AbsoluteAxisCode::ABS_TILT_X.0,
+                        data.tilt_x,
+                    ),
+                    InputEvent::new(
+                        EventType::ABSOLUTE.0,
+                        AbsoluteAxisCode::ABS_TILT_Y.0,
+                        data.tilt_y,
+                    ),
                 ];
                 v.emit(&events)?;
             }
@@ -115,7 +125,14 @@ fn build_virtual_tablet(input_area: InputAreaData) -> Result<VirtualDevice> {
         AbsoluteAxisCode::ABS_Y,
         AbsInfo::new(0, 0, scaled_max_y, 0, 0, 100),
     );
-    // TODO: implement actual values for axis setups above
+    let tilt_x_axis = UinputAbsSetup::new(
+        AbsoluteAxisCode::ABS_TILT_X,
+        AbsInfo::new(0, -90, 90, 0, 0, 1),
+    );
+    let tilt_y_axis = UinputAbsSetup::new(
+        AbsoluteAxisCode::ABS_TILT_Y,
+        AbsInfo::new(0, -90, 90, 0, 0, 1),
+    );
 
     let virt_dev = VirtualDevice::builder()?
         .name("panto virtual graphic tablet")
@@ -124,6 +141,8 @@ fn build_virtual_tablet(input_area: InputAreaData) -> Result<VirtualDevice> {
         .with_absolute_axis(&pressure_axis)?
         .with_absolute_axis(&x_axis)?
         .with_absolute_axis(&y_axis)?
+        .with_absolute_axis(&tilt_x_axis)?
+        .with_absolute_axis(&tilt_y_axis)?
         .build()?;
 
     Ok(virt_dev)
@@ -131,6 +150,6 @@ fn build_virtual_tablet(input_area: InputAreaData) -> Result<VirtualDevice> {
 
 impl Drop for Device {
     fn drop(&mut self) {
-        self.stop();
+        let _ = self.stop();
     }
 }

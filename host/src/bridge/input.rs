@@ -15,7 +15,7 @@ pub enum BridgeMessage {
     Shutdown,
 }
 
-pub fn bridge_task(mut rx: Receiver<BridgeMessage>) -> Result<()> {
+pub fn bridge_task(rx: Receiver<BridgeMessage>) -> Result<()> {
     info!("Starting bridge task");
     let mut device = platform::Device::new();
     let res = inner_bridge_task(rx, &mut device);

@@ -18,6 +18,8 @@ pub struct StylusDataPoint {
     pub normalized_x: f64,
     pub normalized_y: f64,
     pub pressure: f64,
+    pub tilt_x: i32,
+    pub tilt_y: i32,
     pub time_stamp: f64,
 }
 
