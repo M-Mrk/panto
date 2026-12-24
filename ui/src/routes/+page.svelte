@@ -11,7 +11,6 @@
     if (points.length > 1000) {
       points.shift();
     }
-    console.log(points.length);
   }
 </script>
 

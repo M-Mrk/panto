@@ -1,6 +1,18 @@
 import type { HostMessage, InputArea, StylusDataPoint } from "./data";
 import { WebSocketConnection } from "./websocket.svelte";
 
+function debounce<T extends (...args: any[]) => void>(funct: T, wait = 400) {
+  let timeout: number;
+
+  return (...args: Parameters<T>) => {
+    clearTimeout(timeout);
+
+    timeout = setTimeout(() => {
+      funct(...args);
+    }, wait);
+  }
+}
+
 class HostConnection {
   private socketConnection = new WebSocketConnection();
 
@@ -38,7 +50,7 @@ class HostConnection {
     this.sendMessage(msg);
   }
 
-  sendInputArea(data: InputArea) {
+  private sendInputAreaDebounced = debounce((data: InputArea) => {
     console.debug("Sending input_area");
     const msg: HostMessage = {
       kind: "input_area",
@@ -46,6 +58,10 @@ class HostConnection {
     }
 
     this.sendMessage(msg);
+  })
+  sendInputArea(data: InputArea) {
+    console.debug("called sendInputArea");
+    this.sendInputAreaDebounced(data);
   }
 
 }
