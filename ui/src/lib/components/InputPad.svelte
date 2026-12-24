@@ -48,14 +48,15 @@
 
     allEvents.forEach((event, _idx) => {
       const stylusData = eventToStylusDataPoint(event);
+
+      // getCoalescedEvents can gather events from outside the input area, so filter those
       if (
         stylusData.normalizedX > 1 ||
         stylusData.normalizedY > 1 ||
         stylusData.normalizedX < 0 ||
         stylusData.normalizedY < 0
-        // TODO: figure out what causes this, probably incorrect pad size
       ) {
-        return; // Skip incorrect data points
+        return;
       }
 
       hostConnection.sendStylusData(stylusData);
@@ -101,10 +102,6 @@
 
     canvas.width = rect.width;
     canvas.height = rect.height;
-  }
-
-  function clearCanvas() {
-    setCanvasSize();
   }
 
   function getCanvasSize(): InputArea {
@@ -169,5 +166,6 @@
     min-height: 0;
     background-color: #525252;
     touch-action: none;
+    user-select: none;
   }
 </style>

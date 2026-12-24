@@ -1,5 +1,5 @@
 <script lang="ts">
-  import PointerPad from "#lib/components/PointerPad.svelte";
+  import InputPad from "#lib/components/InputPad.svelte";
   import Diagnostics from "#lib/components/Diagnostics.svelte";
   import type { StylusDataPoint } from "#lib/utils/data.ts";
 
@@ -8,11 +8,8 @@
 
   function handleNewStylusDataPoint(point: StylusDataPoint) {
     points.push(point);
-    let size_delta = points.length - 1000;
-    if (size_delta > 0) {
-      for (let i = 0; i < size_delta; i++) {
-        points.pop();
-      }
+    if (points.length > 1000) {
+      points.shift();
     }
     console.log(points.length);
   }
@@ -20,7 +17,7 @@
 
 <main>
   <div class="wrapper">
-    <PointerPad
+    <InputPad
       onNewPoint={handleNewStylusDataPoint}
       onListenerType={(t) => (listenerType = t)}
     />
