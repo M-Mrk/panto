@@ -108,6 +108,25 @@
     canvas.height = rect.height;
   }
 
+  function drawPattern() {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      return;
+    }
+
+    let size = getCanvasSize();
+
+    const SPACING = 75;
+    const SIZE = 2.5;
+
+    ctx.fillStyle = "lightgray";
+    for (let x = SPACING / 2; x < size.pixelWidth; x += SPACING) {
+      for (let y = SPACING / 2; y < size.pixelHeight; y += SPACING) {
+        ctx.fillRect(x, y, SIZE, SIZE);
+      }
+    }
+  }
+
   function getCanvasSize(): InputArea {
     const size = canvas.getBoundingClientRect();
     return {
@@ -123,6 +142,7 @@
 
     canvasResizeObserver = new ResizeObserver(() => {
       setCanvasSize();
+      drawPattern();
       hostConnection.sendInputArea(getCanvasSize());
     });
 
@@ -148,6 +168,8 @@
     setTimeout(() => {
       hostConnection.sendInputArea(getCanvasSize());
     }, 25);
+
+    drawPattern();
 
     return () => window.removeEventListener(listenerType, trackPointerEvent);
   });
