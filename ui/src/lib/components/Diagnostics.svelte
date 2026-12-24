@@ -1,12 +1,14 @@
 <script lang="ts">
+  import { fly } from "svelte/transition";
   import type { StylusDataPoint } from "#lib/utils/data.ts";
 
   interface Props {
     points: StylusDataPoint[];
     listenerType: string;
+    shown: boolean;
   }
 
-  let { points, listenerType }: Props = $props();
+  let { points, listenerType, shown }: Props = $props();
 
   let lastDataPoint: null | StylusDataPoint = $derived.by(() => {
     if (points.length === 0) {
@@ -32,26 +34,38 @@
   }
 </script>
 
-<div class="diagnostics">
-  {#if lastDataPoint === null}
-    None
-  {:else}
-    <ul>type: {lastDataPoint.pointerType}</ul>
-    <ul>x: {lastDataPoint.normalizedX}</ul>
-    <ul>y: {lastDataPoint.normalizedY}</ul>
-    <ul>pressure: {lastDataPoint.pressure}</ul>
-    <ul>tiltX: {lastDataPoint.tiltX}</ul>
-    <ul>tiltY: {lastDataPoint.tiltY}</ul>
-    {#if points.length >= 100}
-      <ul>interval: {calculateIntervalMs()}ms</ul>
+{#if shown}
+  <div
+    class="diagnostics"
+    transition:fly={{ x: "25%", duration: 75, opacity: 0 }}
+  >
+    {#if lastDataPoint === null}
+      None
+    {:else}
+      <ul>type: {lastDataPoint.pointerType}</ul>
+      <ul>x: {lastDataPoint.normalizedX}</ul>
+      <ul>y: {lastDataPoint.normalizedY}</ul>
+      <ul>pressure: {lastDataPoint.pressure}</ul>
+      <ul>tiltX: {lastDataPoint.tiltX}</ul>
+      <ul>tiltY: {lastDataPoint.tiltY}</ul>
+      {#if points.length >= 100}
+        <ul>interval: {calculateIntervalMs()}ms</ul>
+      {/if}
     {/if}
-  {/if}
-  <ul>listener: {listenerType}</ul>
-</div>
+    <ul>listener: {listenerType}</ul>
+  </div>
+{/if}
 
 <style>
   .diagnostics {
     color: white;
     background-color: #292929;
+
+    position: absolute;
+    right: 0;
+    top: 0;
+    height: 100dvh;
+    z-index: 5;
+    padding-right: 15px;
   }
 </style>

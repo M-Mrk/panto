@@ -1,0 +1,11 @@
+html,
+body,
+#app {
+	width: 100dvw;
+	height: 100dvh;
+	margin: 0;
+}
+
+body {
+	scroll-behavior: none;
+}
