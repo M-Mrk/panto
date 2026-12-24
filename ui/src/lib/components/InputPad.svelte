@@ -12,7 +12,7 @@
 
   let dataHistory: StylusDataPoint[] = $state([]);
 
-  let drawQueue: StylusDataPoint[] = [];
+  let drawingPoints: StylusDataPoint[] = [];
   let animationScheduled: boolean = false;
 
   let canvas: HTMLCanvasElement;
@@ -48,7 +48,13 @@
 
     hostConnection.sendStylusData(stylusData);
     dataHistory.push(stylusData);
-    drawQueue.push(stylusData);
+
+    const MAX_DRAW_POINTS = 250;
+    drawingPoints.push(stylusData);
+    if (drawingPoints.length > MAX_DRAW_POINTS) {
+      drawingPoints.shift();
+    }
+
     onNewPoint?.(stylusData);
   }
 
@@ -73,32 +79,62 @@
       animationScheduled = true;
 
       window.requestAnimationFrame(() => {
-        drawQueue.forEach((point, _idx) => {
-          drawStylusDataPoint(point);
-        });
-        drawQueue = [];
+        drawStylusDataPoints();
         animationScheduled = false;
       });
     }
   }
 
-  function drawStylusDataPoint(dataPoint: StylusDataPoint) {
-    let ctx = canvas.getContext("2d");
-
-    if (ctx === null) {
-      console.error("Failed to get ctx to canvas!");
+  function drawStylusDataPoints() {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
       return;
     }
-    const canvasSize = getCanvasSize();
 
-    const dotSize = 2;
-    ctx.fillStyle = "blue";
-    ctx.fillRect(
-      dataPoint.normalizedX * canvasSize.pixelWidth - dotSize,
-      dataPoint.normalizedY * canvasSize.pixelHeight - dotSize,
-      dotSize,
-      dotSize,
+    setCanvasSize();
+
+    const size = getCanvasSize();
+    const deNormaliseX = (x: number): number => {
+      const width = size.pixelWidth;
+      return width * x;
+    };
+    const deNormaliseY = (y: number): number => {
+      const height = size.pixelHeight;
+      return height * y;
+    };
+
+    if (drawingPoints.length < 2) {
+      console.log("Too few points!");
+      return;
+    }
+
+    const getColor = (idxPoint: number) => {
+      const step = idxPoint / (drawingPoints.length - 1);
+      return `hsla(240, 100%, ${step * 100}%, ${step * 100}%)`;
+    };
+
+    const firstPoint = drawingPoints[0];
+
+    ctx.strokeStyle = getColor(0);
+    ctx.beginPath();
+    ctx.moveTo(
+      deNormaliseX(firstPoint.normalizedX),
+      deNormaliseY(firstPoint.normalizedY),
     );
+
+    for (let i = 1; i < drawingPoints.length; i++) {
+      let point = drawingPoints[i];
+      const x = deNormaliseX(point.normalizedX);
+      const y = deNormaliseY(point.normalizedY);
+
+      ctx.strokeStyle = getColor(i);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+    }
+
+    drawBackgroundPattern();
   }
 
   function setCanvasSize() {
@@ -108,7 +144,13 @@
     canvas.height = rect.height;
   }
 
-  function drawPattern() {
+  function resetCanvas() {
+    setCanvasSize();
+    drawingPoints = [];
+    drawBackgroundPattern();
+  }
+
+  function drawBackgroundPattern() {
     const ctx = canvas.getContext("2d");
     if (!ctx) {
       return;
@@ -141,8 +183,7 @@
     let canvasResizeObserver: ResizeObserver;
 
     canvasResizeObserver = new ResizeObserver(() => {
-      setCanvasSize();
-      drawPattern();
+      resetCanvas();
       hostConnection.sendInputArea(getCanvasSize());
     });
 
@@ -169,7 +210,7 @@
       hostConnection.sendInputArea(getCanvasSize());
     }, 25);
 
-    drawPattern();
+    drawBackgroundPattern();
 
     return () => window.removeEventListener(listenerType, trackPointerEvent);
   });
