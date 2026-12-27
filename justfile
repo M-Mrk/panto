@@ -38,17 +38,18 @@ ui-check:
 # ----
 # host
 # ----
+host_manifest := "./host/Cargo.toml"
 
 host-check *args:
-  cargo clippy --manifest-path ./host/Cargo.toml {{args}}
+  cargo clippy --manifest-path {{host_manifest}} {{args}}
 
 # compiles and runs host
 host-run *args:
-  cargo run --manifest-path ./host/Cargo.toml {{args}}
+  cargo run --manifest-path {{host_manifest}} {{args}}
 
 # compiles host
 host-build *args:
-  cargo build --manifest-path ./host/Cargo.toml {{args}}
+  cargo build --manifest-path {{host_manifest}} {{args}}
 
 
 # ----
@@ -71,5 +72,5 @@ build *args:
   just host-build {{args}}
 
 clean:
-  rm -rf ./ui/build
+  rm -r ./ui/build
   cargo clean --manifest-path {{host_manifest}}
