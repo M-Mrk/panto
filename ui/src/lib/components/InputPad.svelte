@@ -105,6 +105,7 @@
 
     if (drawingPoints.length < 2) {
       console.log("Too few points!");
+      drawBackgroundPattern();
       return;
     }
 
