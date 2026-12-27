@@ -7,6 +7,7 @@
 
   import type { StylusDataPoint } from "#lib/utils/data.ts";
   import { buttonManager } from "#lib/utils/buttonManager.svelte.ts";
+  import { hostConnection } from "#lib/utils/hostConnection.svelte.ts";
 
   let points = $state<StylusDataPoint[]>([]);
   let buttons = $state<number[]>([]);
@@ -42,6 +43,9 @@
 
     <InputPad
       onNewPoint={handleNewStylusDataPoint}
+      onNewInputArea={(area) => {
+        hostConnection.sendInputArea(area);
+      }}
       onListenerType={(t) => (listenerType = t)}
     />
   </div>

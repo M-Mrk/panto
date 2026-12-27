@@ -1,14 +1,14 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import type { InputArea, StylusDataPoint } from "#lib/utils/data.ts";
-  import { hostConnection } from "#lib/utils/hostConnection.svelte.ts";
 
   interface Props {
     onNewPoint?: (point: StylusDataPoint, buttons: number) => void;
+    onNewInputArea?: (area: InputArea) => void;
     onListenerType?: (listenerType: string) => void;
   }
 
-  let { onNewPoint, onListenerType }: Props = $props();
+  let { onNewPoint, onNewInputArea, onListenerType }: Props = $props();
 
   let dataHistory: StylusDataPoint[] = $state([]);
 
@@ -46,7 +46,6 @@
       return;
     }
 
-    hostConnection.sendStylusData(stylusData);
     dataHistory.push(stylusData);
 
     const MAX_DRAW_POINTS = 250;
@@ -79,7 +78,7 @@
       animationScheduled = true;
 
       window.requestAnimationFrame(() => {
-        drawStylusDataPoints();
+        drawCanvas();
         animationScheduled = false;
       });
     }
@@ -104,8 +103,6 @@
     };
 
     if (drawingPoints.length < 2) {
-      console.log("Too few points!");
-      drawBackgroundPattern();
       return;
     }
 
@@ -134,21 +131,6 @@
       ctx.beginPath();
       ctx.moveTo(x, y);
     }
-
-    drawBackgroundPattern();
-  }
-
-  function setCanvasSize() {
-    const rect = canvas.getBoundingClientRect();
-
-    canvas.width = rect.width;
-    canvas.height = rect.height;
-  }
-
-  function resetCanvas() {
-    setCanvasSize();
-    drawingPoints = [];
-    drawBackgroundPattern();
   }
 
   function drawBackgroundPattern() {
@@ -170,6 +152,23 @@
     }
   }
 
+  function drawCanvas() {
+    drawStylusDataPoints();
+    drawBackgroundPattern();
+  }
+
+  function setCanvasSize() {
+    const rect = canvas.getBoundingClientRect();
+
+    canvas.width = rect.width;
+    canvas.height = rect.height;
+  }
+
+  function resetCanvas() {
+    setCanvasSize();
+    drawCanvas();
+  }
+
   function getCanvasSize(): InputArea {
     const size = canvas.getBoundingClientRect();
     return {
@@ -185,7 +184,7 @@
 
     canvasResizeObserver = new ResizeObserver(() => {
       resetCanvas();
-      hostConnection.sendInputArea(getCanvasSize());
+      onNewInputArea?.(getCanvasSize());
     });
 
     canvasResizeObserver.observe(canvas);
@@ -204,15 +203,9 @@
       ? "onpointerrawupdate"
       : "pointermove";
     onListenerType?.(listenerType);
-
     window.addEventListener(listenerType, trackPointerEvent);
 
-    setTimeout(() => {
-      hostConnection.sendInputArea(getCanvasSize());
-    }, 25);
-
     drawBackgroundPattern();
-
     return () => window.removeEventListener(listenerType, trackPointerEvent);
   });
 </script>
@@ -222,6 +215,9 @@
   class="pointer-pad"
   onpointerenter={trackPointerEvent}
   onpointermove={trackPointerEvent}
+  onload={(_) => {
+    onNewInputArea?.(getCanvasSize());
+  }}
   role=""
 ></canvas>
 
