@@ -8,8 +8,9 @@ use axum::{
     response::IntoResponse,
     routing::get,
 };
+use axum_embed::ServeEmbed;
+use rust_embed::RustEmbed;
 use tokio::{signal, sync::mpsc};
-use tower_http::services::{ServeDir, ServeFile};
 use tracing::{debug, error, info};
 
 mod logging;
@@ -23,6 +24,10 @@ use crate::{
     logging::init_logging,
 };
 
+#[derive(RustEmbed, Clone)]
+#[folder = "$CARGO_MANIFEST_DIR/../ui/build/"]
+struct Frontend;
+
 mod bridge;
 
 async fn inner_main() -> Result<()> {
@@ -32,12 +37,10 @@ async fn inner_main() -> Result<()> {
     let mut bridge_handle =
         tokio::task::spawn_blocking(move || -> Result<()> { bridge_task(bridge_rx) });
 
-    let spa_service =
-        ServeDir::new("../ui/build").not_found_service(ServeFile::new("../ui/build/index.html"));
-
+    let front_end = ServeEmbed::<Frontend>::new();
     let app = Router::new()
         .route("/api/stylus", get(stylus_ws_upgrader))
-        .fallback_service(spa_service)
+        .fallback_service(front_end)
         .with_state(bridge_tx.clone());
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
