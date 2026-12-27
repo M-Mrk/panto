@@ -8,13 +8,20 @@
   import type { StylusDataPoint } from "#lib/utils/data.ts";
 
   let points = $state<StylusDataPoint[]>([]);
+  let buttons = $state<number[]>([]);
   let listenerType = $state("???");
 
   let diagnosticsShown = $state(false);
-  function handleNewStylusDataPoint(point: StylusDataPoint) {
+
+  function handleNewStylusDataPoint(point: StylusDataPoint, btns: number) {
     points.push(point);
     if (points.length > 1000) {
       points.shift();
+    }
+
+    buttons.push(btns);
+    if (buttons.length > 1000) {
+      buttons.shift();
     }
   }
 </script>
@@ -37,7 +44,12 @@
     />
   </div>
 
-  <Diagnostics {points} {listenerType} shown={diagnosticsShown} />
+  <Diagnostics
+    {points}
+    {listenerType}
+    buttons={buttons[buttons.length - 1]}
+    shown={diagnosticsShown}
+  />
 </main>
 
 <style>

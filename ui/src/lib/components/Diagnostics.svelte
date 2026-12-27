@@ -5,10 +5,11 @@
   interface Props {
     points: StylusDataPoint[];
     listenerType: string;
+    buttons: number;
     shown: boolean;
   }
 
-  let { points, listenerType, shown }: Props = $props();
+  let { points, listenerType, buttons, shown }: Props = $props();
 
   let lastDataPoint: null | StylusDataPoint = $derived.by(() => {
     if (points.length === 0) {
@@ -18,7 +19,7 @@
     }
   });
 
-  function calculateIntervalMs(): String {
+  function calculateHz(): string {
     if (points.length < 100) {
       return "?";
     }
@@ -30,7 +31,11 @@
     const timeDelta =
       lastPointInWindow.timeStamp - firstPointInWindow.timeStamp;
 
-    return (timeDelta / 100).toFixed(2);
+    return (100 / (timeDelta / 1000)).toPrecision(3);
+  }
+
+  function bitOn(idx: number): boolean {
+    return (buttons & idx) === idx;
   }
 </script>
 
@@ -42,17 +47,57 @@
     {#if lastDataPoint === null}
       None
     {:else}
-      <ul>type: {lastDataPoint.pointerType}</ul>
-      <ul>x: {lastDataPoint.normalizedX}</ul>
-      <ul>y: {lastDataPoint.normalizedY}</ul>
-      <ul>pressure: {lastDataPoint.pressure}</ul>
-      <ul>tiltX: {lastDataPoint.tiltX}</ul>
-      <ul>tiltY: {lastDataPoint.tiltY}</ul>
-      {#if points.length >= 100}
-        <ul>interval: {calculateIntervalMs()}ms</ul>
-      {/if}
+      <table>
+        <tbody>
+          <tr>
+            <td>type</td>
+            <td>{lastDataPoint.pointerType}</td>
+          </tr>
+          <tr>
+            <td>x</td>
+            <td>{lastDataPoint.normalizedX.toPrecision(3)}</td>
+          </tr>
+          <tr>
+            <td>y</td>
+            <td>{lastDataPoint.normalizedY.toPrecision(3)}</td>
+          </tr>
+          <tr>
+            <td>pressure</td>
+            <td>{lastDataPoint.pressure.toPrecision(3)}</td>
+          </tr>
+          <tr>
+            <td>tiltX</td>
+            <td>{lastDataPoint.tiltX}</td>
+          </tr>
+          <tr>
+            <td>tiltY</td>
+            <td>{lastDataPoint.tiltY}</td>
+          </tr>
+          <tr>
+            <td>buttons</td>
+            <td>
+              <box class={{ pressed: bitOn(1) }}>1</box>
+              <box class={{ pressed: bitOn(2) }}>2</box>
+              <box class={{ pressed: bitOn(4) }}>4</box>
+              <box class={{ pressed: bitOn(8) }}>8</box>
+              <box class={{ pressed: bitOn(16) }}>16</box>
+              <box class={{ pressed: bitOn(32) }}>32</box>
+            </td>
+          </tr>
+          <tr>
+            <td>listener</td>
+            <td>{listenerType}</td>
+          </tr>
+
+          {#if points.length >= 100}
+            <tr>
+              <td>hz</td>
+              <td>{calculateHz()}Hz</td>
+            </tr>
+          {/if}
+        </tbody>
+      </table>
     {/if}
-    <ul>listener: {listenerType}</ul>
   </div>
 {/if}
 
@@ -64,8 +109,27 @@
     position: absolute;
     right: 0;
     top: 0;
-    height: 100dvh;
+    bottom: 0;
     z-index: 5;
-    padding-right: 15px;
+    padding: 10px;
+  }
+
+  table {
+    border-collapse: separate;
+    border-spacing: 20px 0;
+  }
+
+  td:last-child {
+    text-align: right;
+  }
+
+  box {
+    padding: 0 2px 0 2px;
+    aspect-ratio: 1 / 1;
+  }
+
+  .pressed {
+    background-color: white;
+    color: black;
   }
 </style>

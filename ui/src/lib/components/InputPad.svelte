@@ -4,7 +4,7 @@
   import { hostConnection } from "#lib/utils/hostConnection.svelte.ts";
 
   interface Props {
-    onNewPoint?: (point: StylusDataPoint) => void;
+    onNewPoint?: (point: StylusDataPoint, buttons: number) => void;
     onListenerType?: (listenerType: string) => void;
   }
 
@@ -55,7 +55,7 @@
       drawingPoints.shift();
     }
 
-    onNewPoint?.(stylusData);
+    onNewPoint?.(stylusData, event.buttons);
   }
 
   function trackPointerEvent(ev: Event) {
