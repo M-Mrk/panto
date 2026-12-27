@@ -13,6 +13,17 @@ export interface InputArea {
   pixelHeight: number,
 }
 
+export type ButtonKind =
+  "primary" | "secondary" | "aux" | "fourth" | "fifth" | "eraser"
+
+export type ButtonInteraction =
+  "down" | "up"
+
+export interface ButtonMessage {
+  kind: ButtonKind,
+  interaction: ButtonInteraction,
+}
+
 export type HostMessage =
   | {
     kind: "stylus_point";
@@ -21,4 +32,8 @@ export type HostMessage =
   | {
     kind: "input_area";
     data: InputArea
+  }
+  | {
+    kind: "button";
+    data: ButtonMessage
   }

@@ -45,7 +45,7 @@
     transition:fly={{ x: "25%", duration: 75, opacity: 0 }}
   >
     {#if lastDataPoint === null}
-      None
+      No data recorded yet!
     {:else}
       <table>
         <tbody>
@@ -88,13 +88,10 @@
             <td>listener</td>
             <td>{listenerType}</td>
           </tr>
-
-          {#if points.length >= 100}
-            <tr>
-              <td>hz</td>
-              <td>{calculateHz()}Hz</td>
-            </tr>
-          {/if}
+          <tr>
+            <td>hz</td>
+            <td>{calculateHz()}Hz</td>
+          </tr>
         </tbody>
       </table>
     {/if}

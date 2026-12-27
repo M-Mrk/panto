@@ -6,6 +6,7 @@
   import { MonitorActivityIcon } from "@lucide/svelte";
 
   import type { StylusDataPoint } from "#lib/utils/data.ts";
+  import { buttonManager } from "#lib/utils/buttonManager.svelte.ts";
 
   let points = $state<StylusDataPoint[]>([]);
   let buttons = $state<number[]>([]);
@@ -23,6 +24,7 @@
     if (buttons.length > 1000) {
       buttons.shift();
     }
+    buttonManager.updateMask(btns);
   }
 </script>
 
