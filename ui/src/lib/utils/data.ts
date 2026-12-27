@@ -19,7 +19,7 @@ export type ButtonKind =
 export type ButtonInteraction =
   "down" | "up"
 
-export interface ButtonMessage {
+export interface ButtonEvent {
   kind: ButtonKind,
   interaction: ButtonInteraction,
 }
@@ -35,5 +35,5 @@ export type HostMessage =
   }
   | {
     kind: "button";
-    data: ButtonMessage
+    data: ButtonEvent
   }

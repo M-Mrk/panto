@@ -1,4 +1,4 @@
-import type { ButtonKind, ButtonMessage } from "./data";
+import type { ButtonKind, ButtonEvent } from "./data";
 
 class ButtonManager {
   private buttonsMask: number = 0;
@@ -28,7 +28,7 @@ class ButtonManager {
     return output;
   }
 
-  updateMask(newMask: number): null | ButtonMessage[] {
+  updateMask(newMask: number): null | ButtonEvent[] {
     if (newMask === this.buttonsMask) {
       return null;
     }
@@ -36,7 +36,7 @@ class ButtonManager {
     const changedButtons = this.extractButtonKinds(this.buttonsMask ^ newMask);
     const oldPressedButtons = this.extractButtonKinds(this.buttonsMask);
 
-    let output: ButtonMessage[] = [];
+    let output: ButtonEvent[] = [];
     changedButtons.forEach(element => {
       if (oldPressedButtons.includes(element)) {
         output.push({ kind: element, interaction: "up" });

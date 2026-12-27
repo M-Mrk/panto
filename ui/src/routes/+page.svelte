@@ -20,12 +20,20 @@
     if (points.length > 1000) {
       points.shift();
     }
+    hostConnection.sendStylusData(point);
 
     buttons.push(btns);
     if (buttons.length > 1000) {
       buttons.shift();
     }
-    buttonManager.updateMask(btns);
+    let buttonEvents = buttonManager.updateMask(btns);
+    if (buttonEvents === null || buttonEvents.length === 0) {
+      return;
+    }
+
+    buttonEvents.forEach((event) => {
+      hostConnection.sendButtonEvent(event);
+    });
   }
 </script>
 

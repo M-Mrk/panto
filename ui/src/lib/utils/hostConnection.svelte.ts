@@ -1,4 +1,4 @@
-import type { HostMessage, InputArea, StylusDataPoint } from "./data";
+import type { ButtonEvent, HostMessage, InputArea, StylusDataPoint } from "./data";
 import { WebSocketConnection } from "./websocket.svelte";
 
 function debounce<T extends (...args: any[]) => void>(funct: T, wait = 400) {
@@ -46,7 +46,6 @@ class HostConnection {
       kind: "stylus_point",
       data: data,
     };
-
     this.sendMessage(msg);
   }
 
@@ -56,7 +55,6 @@ class HostConnection {
       kind: "input_area",
       data: data,
     }
-
     this.sendMessage(msg);
   })
   sendInputArea(data: InputArea) {
@@ -64,6 +62,13 @@ class HostConnection {
     this.sendInputAreaDebounced(data);
   }
 
+  sendButtonEvent(data: ButtonEvent) {
+    const msg: HostMessage = {
+      kind: "button",
+      data: data,
+    }
+    this.sendMessage(msg);
+  }
 }
 
 export const hostConnection = new HostConnection();
