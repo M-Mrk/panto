@@ -1,11 +1,14 @@
-use anyhow::{Ok, Result};
+use anyhow::{Ok, Result, bail};
 use evdev::{
     AbsInfo, AbsoluteAxisCode, AttributeSet, EventType, InputEvent, KeyCode, PropType,
     UinputAbsSetup, uinput::VirtualDevice,
 };
-use tracing::{error, warn};
+use tracing::{error, info, warn};
 
-use crate::{bridge::InputDevice, data::InputAreaData};
+use crate::{
+    bridge::InputDevice,
+    data::{ButtonInteraction, ButtonKind, InputAreaData},
+};
 
 const SCALE: f64 = 1000.0;
 pub struct Device {
@@ -39,16 +42,15 @@ impl InputDevice for Device {
         self.initalised
     }
 
-    fn send_input(&mut self, data: crate::data::StylusDataPoint) -> anyhow::Result<()> {
+    fn send_position_input(&mut self, data: crate::data::StylusDataPoint) -> anyhow::Result<()> {
         match &mut self.virt_dev {
             None => {
-                warn!("Missing virtual device for sending input to OS");
-                return Ok(());
+                bail!("Missing virtual device for sending input to OS")
             }
             Some(v) => {
                 if self.input_area.is_none() {
                     error!(
-                        "Tried to send stylus data to OS, but input area data was none? This shouldn't happen due to it being needed for initliasing the virtual device!"
+                        "Tried to send stylus data to OS, but input area data was none? This shouldn't happen due to it being needed for initialising the virtual device!"
                     );
                     return Ok(());
                 }
@@ -88,6 +90,33 @@ impl InputDevice for Device {
         Ok(())
     }
 
+    fn send_button_input(&mut self, data: crate::data::ButtonEvent) -> Result<()> {
+        info!("linux.rs received event");
+        match &mut self.virt_dev {
+            None => {
+                bail!("Missing virtual device for sending button input to OS");
+            }
+            Some(v) => {
+                let key_code = match data.kind {
+                    ButtonKind::Primary => KeyCode::BTN_TOUCH,
+                    ButtonKind::Secondary => KeyCode::BTN_STYLUS,
+                    ButtonKind::Aux => KeyCode::BTN_STYLUS2,
+                    ButtonKind::Fourth => KeyCode::BTN_SIDE,
+                    ButtonKind::Fifth => KeyCode::BTN_EXTRA,
+                    ButtonKind::Eraser => KeyCode::BTN_TOOL_RUBBER,
+                };
+                let value = match data.interaction {
+                    ButtonInteraction::Down => 1,
+                    ButtonInteraction::Up => 0,
+                };
+
+                let event = InputEvent::new(EventType::KEY.0, key_code.0, value);
+                v.emit(&[event])?;
+            }
+        }
+        Ok(())
+    }
+
     fn stop(&mut self) -> anyhow::Result<()> {
         if self.virt_dev.is_none() {
             return Ok(());
@@ -99,10 +128,10 @@ impl InputDevice for Device {
 
 fn build_virtual_tablet(input_area: InputAreaData) -> Result<VirtualDevice> {
     let mut keys = AttributeSet::<KeyCode>::new();
-    keys.insert(KeyCode::BTN_TOOL_PEN);
     keys.insert(KeyCode::BTN_TOUCH);
     keys.insert(KeyCode::BTN_STYLUS);
     keys.insert(KeyCode::BTN_STYLUS2);
+    keys.insert(KeyCode::BTN_TOOL_RUBBER);
 
     let mut props = AttributeSet::<PropType>::new();
     props.insert(PropType::DIRECT);
@@ -110,9 +139,9 @@ fn build_virtual_tablet(input_area: InputAreaData) -> Result<VirtualDevice> {
     let scaled_max_x: i32 = (input_area.pixel_width * SCALE).round_ties_even() as i32;
     let scaled_max_y: i32 = (input_area.pixel_height * SCALE).round_ties_even() as i32;
 
-    // flat -> deadzone
+    // flat -> dead zone
     // fuzz -> any value smaller than is ignored
-    // resolution -> untis/mm (for x and y)
+    // resolution -> units/mm (for x and y)
     let pressure_axis = UinputAbsSetup::new(
         AbsoluteAxisCode::ABS_PRESSURE,
         AbsInfo::new(0, 0, SCALE as i32, 0, 0, 1),

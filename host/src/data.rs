@@ -9,6 +9,9 @@ pub enum UiMessage {
 
     #[serde(rename = "input_area")]
     InputArea(InputAreaData),
+
+    #[serde(rename = "button")]
+    Button(ButtonEvent),
 }
 
 #[derive(Deserialize, Debug)]
@@ -52,4 +55,29 @@ impl StylusDataPoint {
 pub struct InputAreaData {
     pub pixel_width: f64,
     pub pixel_height: f64,
+}
+
+#[derive(Deserialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub enum ButtonKind {
+    Primary,
+    Secondary,
+    Aux,
+    Fourth,
+    Fifth,
+    Eraser,
+}
+
+#[derive(Deserialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub enum ButtonInteraction {
+    Down,
+    Up,
+}
+
+#[derive(Deserialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct ButtonEvent {
+    pub kind: ButtonKind,
+    pub interaction: ButtonInteraction,
 }

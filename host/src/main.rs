@@ -107,6 +107,10 @@ async fn inner_stylus_ws_handler(
             debug!("Received area information: {:?}", area);
             bridge_tx.send(BridgeMessage::Area(area)).await?;
         }
+        UiMessage::Button(button_event) => {
+            debug!("Received button event: {:?}", button_event);
+            bridge_tx.send(BridgeMessage::Button(button_event)).await?;
+        }
     }
     Ok(())
 }
