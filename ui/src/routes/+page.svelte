@@ -1,8 +1,9 @@
 <script lang="ts">
   import InputPad from "#lib/components/InputPad.svelte";
   import Diagnostics from "#lib/components/Diagnostics.svelte";
-
   import Button from "#lib/elements/Button.svelte";
+  import ButtonBar from "#lib/components/buttonBar.svelte";
+
   import { MonitorActivityIcon } from "@lucide/svelte";
 
   import type { ButtonEvent, StylusDataPoint } from "#lib/utils/data.ts";
@@ -33,9 +34,6 @@
 
   function handleNewButtonEvents(events: ButtonEvent[]) {
     events.forEach((event) => {
-      console.debug(
-        `button event: kind(${event.kind}), interaction(${event.interaction})`,
-      );
       hostConnection.sendButtonEvent(event);
     });
   }
@@ -51,6 +49,10 @@
       >
         <MonitorActivityIcon />
       </Button>
+
+      <ButtonBar {buttonManager} />
+
+      <Button>Placeholder</Button>
     </div>
 
     <InputPad
@@ -89,5 +91,6 @@
     flex-direction: row;
     gap: 5px;
     background-color: lightgrey;
+    justify-content: space-between;
   }
 </style>

@@ -3,7 +3,7 @@ import type { ButtonKind, ButtonEvent } from "./data";
 type callbackType = (event: ButtonEvent[]) => void;
 
 export class ButtonManager {
-  private buttonsMask: number = 0;
+  private buttonsMask = $state<number>(0);
   private callback: callbackType = () => { };
 
   constructor(callback: callbackType) {

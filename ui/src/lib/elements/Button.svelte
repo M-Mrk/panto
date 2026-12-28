@@ -2,14 +2,22 @@
   import type { Snippet } from "svelte";
 
   interface Props {
-    onPress: () => void;
+    onPress?: () => void;
+    onDown?: () => void;
+    onUp?: () => void;
+    highlight?: boolean;
     children: Snippet;
   }
 
-  let { onPress, children }: Props = $props();
+  let { onPress, onDown, onUp, highlight, children }: Props = $props();
 </script>
 
-<button onclick={onPress}>
+<button
+  onclick={onPress}
+  onmousedown={onDown}
+  onmouseup={onUp}
+  class={{ highlight }}
+>
   {@render children()}
 </button>
 
@@ -25,5 +33,9 @@
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+
+  button.highlight {
+    background-color: goldenrod;
   }
 </style>
