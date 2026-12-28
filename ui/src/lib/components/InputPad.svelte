@@ -88,23 +88,24 @@
     }
   }
 
+  function createDeNormaliseFn(
+    size: number,
+  ): (normalisedValue: number) => number {
+    return (normalisedValue: number): number => {
+      const s = size;
+      return s * normalisedValue;
+    };
+  }
+
   function drawStylusDataPoints() {
     const ctx = canvas.getContext("2d");
     if (!ctx) {
       return;
     }
 
-    setCanvasSize();
-
     const size = getCanvasSize();
-    const deNormaliseX = (x: number): number => {
-      const width = size.pixelWidth;
-      return width * x;
-    };
-    const deNormaliseY = (y: number): number => {
-      const height = size.pixelHeight;
-      return height * y;
-    };
+    const deNormaliseX = createDeNormaliseFn(size.pixelWidth);
+    const deNormaliseY = createDeNormaliseFn(size.pixelHeight);
 
     if (drawingPoints.length < 2) {
       return;
@@ -135,6 +136,40 @@
       ctx.beginPath();
       ctx.moveTo(x, y);
     }
+    ctx.stroke();
+  }
+
+  function drawPressureHotspot() {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      return;
+    }
+
+    if (drawingPoints.length <= 0) {
+      return;
+    }
+    const newestPoint = drawingPoints[drawingPoints.length - 1];
+
+    const size = getCanvasSize();
+    const deNormaliseX = createDeNormaliseFn(size.pixelWidth);
+    const deNormaliseY = createDeNormaliseFn(size.pixelHeight);
+
+    const x = deNormaliseX(newestPoint.normalizedX);
+    const y = deNormaliseY(newestPoint.normalizedY);
+    const r = 25 * newestPoint.pressure;
+    const gradient = ctx.createRadialGradient(x, y, 0, x, y, r);
+
+    const l = `${(1 - newestPoint.pressure / 2) * 100}%`;
+    const innerColor = `hsla(0, 100%, ${l}, 100%)`;
+    const outerColor = `hsla(0, 100%, ${l}, 0%)`;
+
+    gradient.addColorStop(1, outerColor);
+    gradient.addColorStop(0, innerColor);
+
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = gradient;
+    ctx.fill();
   }
 
   function drawBackgroundPattern() {
@@ -157,8 +192,10 @@
   }
 
   function drawCanvas() {
-    drawStylusDataPoints();
+    setCanvasSize();
     drawBackgroundPattern();
+    drawStylusDataPoints();
+    drawPressureHotspot();
   }
 
   function setCanvasSize() {
