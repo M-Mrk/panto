@@ -5,9 +5,11 @@
   import Button from "#lib/elements/Button.svelte";
   import { MonitorActivityIcon } from "@lucide/svelte";
 
-  import type { StylusDataPoint } from "#lib/utils/data.ts";
-  import { buttonManager } from "#lib/utils/buttonManager.svelte.ts";
+  import type { ButtonEvent, StylusDataPoint } from "#lib/utils/data.ts";
+  import { ButtonManager } from "#lib/utils/buttonManager.svelte.ts";
   import { hostConnection } from "#lib/utils/hostConnection.svelte.ts";
+
+  let buttonManager = $state(new ButtonManager(handleNewButtonEvents));
 
   let points = $state<StylusDataPoint[]>([]);
   let buttons = $state<number[]>([]);
@@ -26,12 +28,14 @@
     if (buttons.length > 1000) {
       buttons.shift();
     }
-    let buttonEvents = buttonManager.updateMask(btns);
-    if (buttonEvents === null || buttonEvents.length === 0) {
-      return;
-    }
+    buttonManager.updateFromMask(btns);
+  }
 
-    buttonEvents.forEach((event) => {
+  function handleNewButtonEvents(events: ButtonEvent[]) {
+    events.forEach((event) => {
+      console.debug(
+        `button event: kind(${event.kind}), interaction(${event.interaction})`,
+      );
       hostConnection.sendButtonEvent(event);
     });
   }

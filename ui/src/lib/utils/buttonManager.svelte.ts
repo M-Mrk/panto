@@ -1,34 +1,54 @@
 import type { ButtonKind, ButtonEvent } from "./data";
 
-class ButtonManager {
+type callbackType = (event: ButtonEvent[]) => void;
+
+export class ButtonManager {
   private buttonsMask: number = 0;
+  private callback: callbackType = () => { };
+
+  constructor(callback: callbackType) {
+    this.callback = callback
+  }
+
+  private kindToBitIdx(kind: ButtonKind): number {
+    switch (kind) {
+      case "primary": return 0;
+      case "secondary": return 1;
+      case "aux": return 2;
+      case "fourth": return 3;
+      case "fifth": return 4;
+      case "eraser": return 5;
+    }
+  }
+
+  private bitIdxToKind(idx: number): ButtonKind {
+    switch (idx) {
+      case 0: return "primary";
+      case 1: return "secondary";
+      case 2: return "aux";
+      case 3: return "fourth";
+      case 4: return "fifth";
+      case 5: return "eraser";
+    }
+
+    throw new Error("Given index is out of range of bitmask");
+  }
 
   private extractButtonKinds(mask: number): ButtonKind[] {
     let output: ButtonKind[] = [];
 
-    if ((mask & 1) === 1) {
-      output.push("primary");
-    }
-    if ((mask & 2) === 2) {
-      output.push("secondary");
-    }
-    if ((mask & 4) === 4) {
-      output.push("aux");
-    }
-    if ((mask & 8) === 8) {
-      output.push("fourth");
-    }
-    if ((mask & 16) === 16) {
-      output.push("fifth");
-    }
-    if ((mask & 32) === 32) {
-      output.push("eraser");
+    for (let i = 0; i <= 5; i++) {
+      const value = 2 ** i;
+      if ((mask & value) === value) {
+        const btnKind = this.bitIdxToKind(i);
+        output.push(btnKind);
+      }
     }
 
     return output;
   }
 
-  updateMask(newMask: number): null | ButtonEvent[] {
+  private updateMask(newMask: number) {
     if (newMask === this.buttonsMask) {
       return null;
     }
@@ -36,18 +56,33 @@ class ButtonManager {
     const changedButtons = this.extractButtonKinds(this.buttonsMask ^ newMask);
     const oldPressedButtons = this.extractButtonKinds(this.buttonsMask);
 
-    let output: ButtonEvent[] = [];
+    let events: ButtonEvent[] = [];
     changedButtons.forEach(element => {
       if (oldPressedButtons.includes(element)) {
-        output.push({ kind: element, interaction: "up" });
+        events.push({ kind: element, interaction: "up" });
       } else {
-        output.push({ kind: element, interaction: "down" });
+        events.push({ kind: element, interaction: "down" });
       }
     });
 
     this.buttonsMask = newMask;
-    return output;
+    this.callback(events);
+  }
+
+  updateFromMask(mask: number) {
+    this.updateMask(mask)
+  }
+
+  updateFromEvent(newEvent: ButtonEvent) {
+    const newValue = newEvent.interaction === "down";
+    const bitIdx = this.kindToBitIdx(newEvent.kind);
+    const changeMask = 1 << bitIdx;
+
+    const newButtonsMask = newValue ? (this.buttonsMask | changeMask) : (this.buttonsMask & ~changeMask);
+    this.updateMask(newButtonsMask);
+  }
+
+  checkPressed(kind: ButtonKind): boolean {
+    return this.extractButtonKinds(this.buttonsMask).includes(kind);
   }
 }
-
-export const buttonManager = new ButtonManager();
