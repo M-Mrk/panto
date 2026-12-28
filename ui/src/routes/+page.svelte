@@ -4,11 +4,17 @@
   import Button from "#lib/elements/Button.svelte";
   import ButtonBar from "#lib/components/buttonBar.svelte";
 
-  import { MonitorActivityIcon } from "@lucide/svelte";
+  import {
+    MonitorActivityIcon,
+    MaximizeIcon,
+    MinimizeIcon,
+  } from "@lucide/svelte";
 
   import type { ButtonEvent, StylusDataPoint } from "#lib/utils/data.ts";
   import { ButtonManager } from "#lib/utils/buttonManager.svelte.ts";
   import { hostConnection } from "#lib/utils/hostConnection.svelte.ts";
+  import { browser } from "$app/env";
+  import { onMount } from "svelte";
 
   let buttonManager = $state(new ButtonManager(handleNewButtonEvents));
 
@@ -17,6 +23,13 @@
   let listenerType = $state("???");
 
   let diagnosticsShown = $state(false);
+  let isFullscreen = $state(false);
+
+  onMount(() => {
+    document.addEventListener("fullscreenchange", () => {
+      isFullscreen = document.fullscreenElement != null;
+    });
+  });
 
   function handleNewStylusDataPoint(point: StylusDataPoint, btns: number) {
     points.push(point);
@@ -37,6 +50,22 @@
       hostConnection.sendButtonEvent(event);
     });
   }
+
+  async function toggleFullscreen() {
+    try {
+      if (!isFullscreen) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch (err) {
+      let message = "unexpected";
+      if (err instanceof Error) {
+        message = err.message;
+      }
+      console.error(`Failed to trigger full screen: ${message}`);
+    }
+  }
 </script>
 
 <main>
@@ -52,7 +81,13 @@
 
       <ButtonBar {buttonManager} />
 
-      <Button>Placeholder</Button>
+      <Button onPress={toggleFullscreen}>
+        {#if !isFullscreen}
+          <MaximizeIcon />
+        {:else}
+          <MinimizeIcon />
+        {/if}
+      </Button>
     </div>
 
     <InputPad
