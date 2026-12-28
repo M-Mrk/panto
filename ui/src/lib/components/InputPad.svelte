@@ -35,6 +35,7 @@
   }
 
   function handlePointerEvent(event: PointerEvent) {
+    event.preventDefault();
     const stylusData = eventToStylusDataPoint(event);
     // getCoalescedEvents can gather events from outside the input area, so filter those
     if (
@@ -70,6 +71,9 @@
     try {
       allEvents = event.getCoalescedEvents();
     } catch {}
+    if (allEvents.length === 0) {
+      allEvents = [event];
+    }
 
     allEvents.forEach((event, _idx) => {
       handlePointerEvent(event);
@@ -215,6 +219,8 @@
   class="pointer-pad"
   onpointerenter={trackPointerEvent}
   onpointermove={trackPointerEvent}
+  onpointerdown={trackPointerEvent}
+  onpointerup={trackPointerEvent}
   onload={(_) => {
     onNewInputArea?.(getCanvasSize());
   }}
